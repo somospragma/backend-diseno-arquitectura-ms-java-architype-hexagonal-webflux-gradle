@@ -26,7 +26,7 @@ class SqsMessageConsumerTest {
     }
 
     /** Store en memoria: markIfFirst devuelve true solo la primera vez por clave. */
-    private static co.com.pragma.accounts.ports.IIdempotencyStore inMemoryStore() {
+    private static co.com.pragma.accounts.ports.accounts.IIdempotencyStore inMemoryStore() {
         java.util.Set<String> seen = java.util.concurrent.ConcurrentHashMap.newKeySet();
         return (key, ttl) -> Mono.just(seen.add(key));
     }
@@ -127,7 +127,7 @@ class SqsMessageConsumerTest {
         });
         AtomicInteger processed = new AtomicInteger();
         // Store compartido: la primera vez marca, la segunda ya existe -> duplicado.
-        co.com.pragma.accounts.ports.IIdempotencyStore store = inMemoryStore();
+        co.com.pragma.accounts.ports.accounts.IIdempotencyStore store = inMemoryStore();
 
         SqsMessageConsumer consumer = new SqsMessageConsumer(sqs, "q", m -> {
             processed.incrementAndGet();

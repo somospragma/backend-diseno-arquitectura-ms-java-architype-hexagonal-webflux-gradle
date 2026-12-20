@@ -42,7 +42,15 @@ jobs:
         run: ./gradlew jacocoRootCoverageVerification --no-daemon
       # Mutation testing del dominio (umbral 60%)
       - name: Mutation testing (domain)
-        run: ./gradlew :domain:usecases:pitest --no-daemon
+        run: ./gradlew :domain:usecases:pitest :domain:model:pitest --no-daemon
+      # profile:bian — aplica el renombre BIAN sobre una copia temporal y compila el resultado.
+      - name: BIAN profile (dry-run + copia temporal compilada)
+        run: |
+          python3 scripts/apply-bian-profile.py --dry-run --check
+          rm -rf "$RUNNER_TEMP/bian-copy" && mkdir -p "$RUNNER_TEMP/bian-copy"
+          rsync -a --exclude build --exclude .gradle --exclude .git ./ "$RUNNER_TEMP/bian-copy/"
+          python3 scripts/apply-bian-profile.py --target "$RUNNER_TEMP/bian-copy"
+          (cd "$RUNNER_TEMP/bian-copy" && ./gradlew compileJava compileTestJava --no-daemon)
       # SCA sobre el jar ejecutable: contiene las dependencias reales de runtime.
       - name: Dependency scan (trivy, HIGH/CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

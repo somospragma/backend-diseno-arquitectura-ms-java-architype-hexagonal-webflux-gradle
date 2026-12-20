@@ -1,0 +1,33 @@
+package co.com.pragma.accounts.usecase.accounts;
+
+import co.com.pragma.accounts.model.accounts.AccountNotFoundException;
+import co.com.pragma.accounts.model.accounts.account.Account;
+import co.com.pragma.accounts.model.accounts.account.AccountData;
+import co.com.pragma.accounts.model.accounts.account.AccountId;
+import co.com.pragma.accounts.ports.accounts.IAccountRepository;
+import co.com.pragma.accounts.ports.accounts.IDomainEventPublisher;
+import java.time.Clock;
+import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
+
+/**
+ * Actualizacion parcial de una cuenta (HTTP PATCH): el agregado solo aplica los
+ * campos presentes ({@code Account.apply}). Falla con 404 si no existe.
+ */
+@RequiredArgsConstructor
+public class PatchAccountUseCase {
+
+    private final IAccountRepository accountRepository;
+    private final IDomainEventPublisher eventPublisher;
+    private final Clock clock;
+
+    public Mono<Account> execute(String id, AccountData patch) {
+        return Mono.defer(() -> accountRepository.findById(AccountId.of(id)))
+            .switchIfEmpty(Mono.error(new AccountNotFoundException(id)))
+            .flatMap(account -> {
+                account.apply(patch, clock.instant());
+                return accountRepository.save(account)
+                    .flatMap(saved -> eventPublisher.publishAll(account.pullEvents()).thenReturn(saved));
+            });
+    }
+}

@@ -43,7 +43,7 @@ public class AccountGrpcService extends ReactorAccountServiceGrpc.AccountService
         return request
             .flatMap(req -> useCase.execute(req.getId()))   // deadline/timeout del lado cliente
             .map(acc -> AccountReply.newBuilder()
-                .setId(acc.getId()).setStatus(acc.getStatus()).build());
+                .setId(acc.getId().value()).setStatus(acc.getStatus().name()).build());
     }
 }
 ```

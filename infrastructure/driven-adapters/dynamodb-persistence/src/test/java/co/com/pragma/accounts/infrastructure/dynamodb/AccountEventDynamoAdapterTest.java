@@ -52,9 +52,8 @@ class AccountEventDynamoAdapterTest {
 
         AccountEventDynamoAdapter adapter = new AccountEventDynamoAdapter(table);
 
-        StepVerifier.create(adapter.append(co.com.pragma.accounts.model.AccountEvent.builder()
-                .accountId("acc-1").eventId("ev-2").type("UPDATED")
-                .occurredAt(Instant.parse("2026-01-02T00:00:00Z")).build()))
+        StepVerifier.create(adapter.append(new co.com.pragma.accounts.model.accounts.AccountEvent(
+                "acc-1", "ev-2", "UPDATED", Instant.parse("2026-01-02T00:00:00Z"))))
             .verifyComplete();
     }
 }

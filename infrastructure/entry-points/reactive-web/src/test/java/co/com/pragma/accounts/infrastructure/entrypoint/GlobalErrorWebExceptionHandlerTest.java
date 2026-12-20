@@ -3,7 +3,7 @@ package co.com.pragma.accounts.infrastructure.entrypoint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import co.com.pragma.accounts.model.AccountNotFoundException;
+import co.com.pragma.accounts.model.accounts.AccountNotFoundException;
 import co.com.pragma.accounts.model.exception.ErrorCatalog;
 import co.com.pragma.accounts.model.exception.TechnicalException;
 import org.junit.jupiter.api.Test;

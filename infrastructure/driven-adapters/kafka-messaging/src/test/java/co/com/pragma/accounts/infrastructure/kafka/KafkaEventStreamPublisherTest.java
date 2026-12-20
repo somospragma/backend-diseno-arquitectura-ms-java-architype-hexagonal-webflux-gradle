@@ -4,7 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import co.com.pragma.accounts.model.AccountEvent;
+import co.com.pragma.accounts.model.accounts.AccountEvent;
 import co.com.pragma.accounts.model.exception.TechnicalException;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -21,8 +21,7 @@ class KafkaEventStreamPublisherTest {
     private final KafkaEventStreamPublisher publisher = new KafkaEventStreamPublisher(sender, "accounts.events");
 
     private AccountEvent event() {
-        return AccountEvent.builder().accountId("acc-1").eventId("e-1")
-            .type("ACCOUNT_CREATED").occurredAt(Instant.now()).build();
+        return new AccountEvent("acc-1", "e-1", "ACCOUNT_CREATED", Instant.now());
     }
 
     @Test

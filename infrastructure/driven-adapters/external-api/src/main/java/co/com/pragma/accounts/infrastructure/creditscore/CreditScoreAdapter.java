@@ -1,6 +1,7 @@
 package co.com.pragma.accounts.infrastructure.creditscore;
 
-import co.com.pragma.accounts.model.CreditScore;
+import co.com.pragma.accounts.model.accounts.CreditScore;
+import co.com.pragma.accounts.model.accounts.account.AccountId;
 import co.com.pragma.accounts.model.exception.ErrorCatalog;
 import co.com.pragma.accounts.model.exception.TechnicalException;
 import io.github.resilience4j.bulkhead.Bulkhead;
@@ -27,7 +28,7 @@ import reactor.core.publisher.Mono;
  */
 @Component
 @RequiredArgsConstructor
-public class CreditScoreAdapter implements co.com.pragma.accounts.ports.ICreditScoreGateway {
+public class CreditScoreAdapter implements co.com.pragma.accounts.ports.accounts.ICreditScoreGateway {
 
     private static final String INSTANCE = "creditScore";
 
@@ -38,13 +39,13 @@ public class CreditScoreAdapter implements co.com.pragma.accounts.ports.ICreditS
     private final BulkheadRegistry bulkheadRegistry;
 
     @Override
-    public Mono<CreditScore> fetchScore(String accountId) {
+    public Mono<CreditScore> fetchScore(AccountId accountId) {
         CircuitBreaker cb = circuitBreakerRegistry.circuitBreaker(INSTANCE);
         Retry retry = retryRegistry.retry(INSTANCE);
         Bulkhead bulkhead = bulkheadRegistry.bulkhead(INSTANCE);
 
         return creditScoreWebClient.get()
-            .uri("/api/v1/scores/{id}", accountId)
+            .uri("/api/v1/scores/{id}", accountId.value())
             .retrieve()
             .bodyToMono(CreditScoreDto.class)
             .map(mapper::toModel)

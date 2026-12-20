@@ -2,6 +2,7 @@ package co.com.pragma.accounts.infrastructure.creditscore;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import co.com.pragma.accounts.model.accounts.account.AccountId;
 import co.com.pragma.accounts.model.exception.TechnicalException;
 import io.github.resilience4j.bulkhead.BulkheadRegistry;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -44,7 +45,7 @@ class CreditScoreAdapterTest {
                 .build()))
             .build();
 
-        StepVerifier.create(adapterWith(webClient).fetchScore("acc-1"))
+        StepVerifier.create(adapterWith(webClient).fetchScore(AccountId.of("acc-1")))
             .assertNext(s -> {
                 assertEquals("acc-1", s.accountId());
                 assertEquals(720, s.score());
@@ -68,7 +69,7 @@ class CreditScoreAdapterTest {
             })
             .build();
 
-        StepVerifier.create(adapterWith(webClient).fetchScore("acc-2"))
+        StepVerifier.create(adapterWith(webClient).fetchScore(AccountId.of("acc-2")))
             .assertNext(s -> assertEquals(650, s.score()))
             .verifyComplete();
         assertEquals(3, calls.get());
@@ -80,7 +81,7 @@ class CreditScoreAdapterTest {
             .exchangeFunction(req -> Mono.error(new IOException("dependency down")))
             .build();
 
-        StepVerifier.create(adapterWith(webClient).fetchScore("acc-3"))
+        StepVerifier.create(adapterWith(webClient).fetchScore(AccountId.of("acc-3")))
             .expectError(TechnicalException.class)
             .verify();
     }
