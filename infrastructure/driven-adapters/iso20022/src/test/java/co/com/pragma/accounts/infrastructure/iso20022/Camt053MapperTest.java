@@ -74,8 +74,8 @@ class Camt053MapperTest {
     @EnumSource(Camt053Version.class)
     void shouldEmitNegativeBalancesAsDebitWithAbsoluteAmount(Camt053Version version) {
         String xml = new Camt053Mapper(version).toMx(statement("-30", "JPY"), "MSG1", "STMT1", CREATED).message();
-        assertTrue(xml.contains("<CdtDbtInd>DBIT</CdtDbtInd>"), xml);
-        assertTrue(xml.contains(">30</Amt>") || xml.contains(">30</"), xml);
+        assertTrue(plain(xml).contains("<CdtDbtInd>DBIT</CdtDbtInd>"), xml);
+        assertTrue(plain(xml).contains(">30</Amt>") || plain(xml).contains(">30</"), xml);
     }
 
     @ParameterizedTest
@@ -232,5 +232,10 @@ class Camt053MapperTest {
 
     private static CashBalance8 completeBalance() {
         return balanceWithCode("CLBD").setAmt(amount()).setDt(new DateAndDateTime2Choice().setDt(DATE));
+    }
+
+    /** Quita el prefijo de namespace que agrega Prowide (p. ej. {@code <camt:MsgId>}) para comparar por texto. */
+    private static String plain(String xml) {
+        return xml.replaceAll("(</?)[A-Za-z][A-Za-z0-9]*:", "$1");
     }
 }

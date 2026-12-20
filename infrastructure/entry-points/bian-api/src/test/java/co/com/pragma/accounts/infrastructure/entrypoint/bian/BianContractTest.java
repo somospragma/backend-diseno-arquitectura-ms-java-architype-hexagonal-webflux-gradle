@@ -121,7 +121,9 @@ class BianContractTest {
             assertNotNull(schema, "schema inexistente: " + schemaName);
             Set<String> officialProperties = ((Map<String, Object>) schema.get("properties")).keySet();
             for (RecordComponent component : dto.getRecordComponents()) {
-                JsonProperty property = component.getAnnotation(JsonProperty.class);
+                // @JsonProperty no declara RECORD_COMPONENT en su @Target: Java lo propaga al accessor
+                // (y al campo/parametro), no al RecordComponent. Se lee del accessor.
+                JsonProperty property = component.getAccessor().getAnnotation(JsonProperty.class);
                 assertNotNull(property, dto.getSimpleName() + "." + component.getName() + " sin @JsonProperty");
                 assertTrue(officialProperties.contains(property.value()),
                     property.value() + " no existe en el schema oficial " + schemaName);

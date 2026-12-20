@@ -52,11 +52,11 @@ class Iso20022BalanceStatementAdapterTest {
         StepVerifier.create(adapter(version).emit(STATEMENT))
             .assertNext(xml -> {
                 assertTrue(xml.contains(version.namespace()), xml);
-                assertTrue(xml.contains("<MsgId>ID1</MsgId>"), xml);
-                assertTrue(xml.contains("<IBAN>GB82WEST12345698765432</IBAN>"), xml);
-                assertTrue(xml.contains("<Cd>CLBD</Cd>"), xml);
+                assertTrue(plain(xml).contains("<MsgId>ID1</MsgId>"), xml);
+                assertTrue(plain(xml).contains("<IBAN>GB82WEST12345698765432</IBAN>"), xml);
+                assertTrue(plain(xml).contains("<Cd>CLBD</Cd>"), xml);
                 assertTrue(xml.contains("Ccy=\"USD\""), xml);
-                assertTrue(xml.contains("<CdtDbtInd>CRDT</CdtDbtInd>"), xml);
+                assertTrue(plain(xml).contains("<CdtDbtInd>CRDT</CdtDbtInd>"), xml);
                 assertTrue(xml.contains("2026-03-01"), xml);
                 assertTrue(xml.contains("2026-03-01T10:15:30"), xml);
             })
@@ -139,5 +139,10 @@ class Iso20022BalanceStatementAdapterTest {
         String id = Iso20022BalanceStatementAdapter.newIsoId();
         assertEquals(32, id.length());
         assertFalse(id.contains("-"));
+    }
+
+    /** Quita el prefijo de namespace que agrega Prowide (p. ej. {@code <camt:MsgId>}) para comparar por texto. */
+    private static String plain(String xml) {
+        return xml.replaceAll("(</?)[A-Za-z][A-Za-z0-9]*:", "$1");
     }
 }

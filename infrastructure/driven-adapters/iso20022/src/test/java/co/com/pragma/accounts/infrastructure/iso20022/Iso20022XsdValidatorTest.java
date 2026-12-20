@@ -98,7 +98,7 @@ class Iso20022XsdValidatorTest {
     @ParameterizedTest
     @EnumSource(Camt053Version.class)
     void shouldRejectADocumentWithoutMsgId(Camt053Version version) {
-        String xml = validXml(version).replaceAll("<MsgId>[^<]*</MsgId>", "");
+        String xml = validXml(version).replaceAll("<(\\w+:)?MsgId>[^<]*</(\\w+:)?MsgId>", "");
         assertFalse(xml.contains("MsgId"));
         assertThrows(BusinessException.class, () -> new Iso20022XsdValidator(version).validate(xml));
     }
@@ -123,8 +123,8 @@ class Iso20022XsdValidatorTest {
     @ParameterizedTest
     @EnumSource(Camt053Version.class)
     void shouldRejectADocumentWithoutBalance(Camt053Version version) {
-        String xml = validXml(version).replaceAll("(?s)<Bal>.*</Bal>", "");
-        assertFalse(xml.contains("<Bal>"));
+        String xml = validXml(version).replaceAll("(?s)<(\\w+:)?Bal>.*</(\\w+:)?Bal>", "");
+        assertFalse(xml.contains("Bal>"));
         assertThrows(BusinessException.class, () -> new Iso20022XsdValidator(version).validate(xml));
     }
 }
