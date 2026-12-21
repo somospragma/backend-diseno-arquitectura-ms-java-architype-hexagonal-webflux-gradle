@@ -20,8 +20,8 @@ sha256() {
 }
 
 mkdir -p "${DEST}/asyncapi"
-curl -fsSL "${BASE}/oas3/yamls/CurrentAccount.yaml" -o "${DEST}/CurrentAccount.yaml"
-curl -fsSL "${BASE}/asyncapi-3.x/yamls/CurrentAccount.yaml" -o "${DEST}/asyncapi/CurrentAccount.yaml"
+curl --proto '=https' --tlsv1.2 -fsSL "${BASE}/oas3/yamls/CurrentAccount.yaml" -o "${DEST}/CurrentAccount.yaml"
+curl --proto '=https' --tlsv1.2 -fsSL "${BASE}/asyncapi-3.x/yamls/CurrentAccount.yaml" -o "${DEST}/asyncapi/CurrentAccount.yaml"
 
 cat > "${DEST}/SOURCE" <<EOF
 repository: https://github.com/bian-official/public
