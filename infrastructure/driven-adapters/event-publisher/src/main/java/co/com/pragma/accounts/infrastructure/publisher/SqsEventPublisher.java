@@ -1,9 +1,9 @@
 package co.com.pragma.accounts.infrastructure.publisher;
 
-import co.com.pragma.accounts.model.AccountEvent;
+import co.com.pragma.accounts.model.accounts.AccountEvent;
 import co.com.pragma.accounts.model.exception.ErrorCatalog;
 import co.com.pragma.accounts.model.exception.TechnicalException;
-import co.com.pragma.accounts.ports.IEventPublisher;
+import co.com.pragma.accounts.ports.accounts.IEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;

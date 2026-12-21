@@ -4,10 +4,10 @@ import co.com.pragma.accounts.grpc.v1.AccountReply;
 import co.com.pragma.accounts.grpc.v1.GetAccountRequest;
 import co.com.pragma.accounts.grpc.v1.ListAccountsRequest;
 import co.com.pragma.accounts.grpc.v1.ReactorAccountServiceGrpc;
-import co.com.pragma.accounts.model.Account;
+import co.com.pragma.accounts.model.accounts.account.Account;
 import co.com.pragma.accounts.model.exception.ErrorCatalog;
 import co.com.pragma.accounts.model.exception.TechnicalException;
-import co.com.pragma.accounts.ports.IExternalAccountGateway;
+import co.com.pragma.accounts.ports.accounts.IExternalAccountGateway;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -45,11 +45,7 @@ public class AccountGrpcClientAdapter implements IExternalAccountGateway {
     }
 
     private Account toModel(AccountReply reply) {
-        return Account.builder()
-            .id(reply.getId())
-            .holderName(reply.getHolderName())
-            .accountType(reply.getAccountType())
-            .status(reply.getStatus())
-            .build();
+        return Account.restore(
+            reply.getId(), reply.getHolderName(), null, reply.getAccountType(), null, reply.getStatus(), null);
     }
 }

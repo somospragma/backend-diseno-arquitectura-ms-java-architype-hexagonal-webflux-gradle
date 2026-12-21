@@ -21,7 +21,7 @@ public class GrpcServerConfig {
 
     @Bean
     public AccountGrpcService accountGrpcService(
-            co.com.pragma.accounts.usecase.GetAccountUseCase getAccountUseCase) {
+            co.com.pragma.accounts.usecase.accounts.GetAccountUseCase getAccountUseCase) {
         return new AccountGrpcService(getAccountUseCase);
     }
 

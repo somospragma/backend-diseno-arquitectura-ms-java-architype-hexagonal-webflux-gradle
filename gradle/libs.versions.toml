@@ -8,6 +8,9 @@ springdoc = "3.2.1"
 reactor-test = "3.9.0"
 blockhound = "1.0.19.RELEASE"
 resilience4j = "2.4.0"
+jqwik = "1.10.2"
+prowide-iso20022 = "SRU2025-10.4.0"
+snakeyaml = "2.7"
 pitest = "1.19.0"
 pitest-junit5 = "1.2.1"
 sonarqube = "7.6.0.18749"
@@ -103,6 +106,12 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 mockito-core = { module = "org.mockito:mockito-core", version = "5.24.0" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version = "5.24.0" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+# Property-based testing (FIN-O-009). Verificar compatibilidad con JUnit Platform 6 en CI.
+jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
+# Perfil ISO 20022: modelo de mensajes (Prowide, Apache-2.0). pw-iso20022 SRU2025-10.4.0: verificada en Maven Central; su jar contiene MxCamt05300113 y MxCamt05300108 (camt.053 v13 y v08). Misma version en Gradle y Maven.
+prowide-iso20022 = { module = "com.prowidesoftware:pw-iso20022", version.ref = "prowide-iso20022" }
+# Perfil BIAN: lectura de los YAML oficiales en el test de contrato.
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 
 # Parches de seguridad (CVE) de transitivas que el BOM de Spring Boot NO gestiona.
 # Se aplican como constraints en el build raiz: fijan la version solo si la libreria

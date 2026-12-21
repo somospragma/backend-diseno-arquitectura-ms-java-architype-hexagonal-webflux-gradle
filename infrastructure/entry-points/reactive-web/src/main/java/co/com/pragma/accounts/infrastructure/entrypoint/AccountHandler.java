@@ -1,11 +1,11 @@
 package co.com.pragma.accounts.infrastructure.entrypoint;
 
-import co.com.pragma.accounts.usecase.CreateAccountUseCase;
-import co.com.pragma.accounts.usecase.DeleteAccountUseCase;
-import co.com.pragma.accounts.usecase.GetAccountUseCase;
-import co.com.pragma.accounts.usecase.PatchAccountUseCase;
-import co.com.pragma.accounts.usecase.SearchAccountsUseCase;
-import co.com.pragma.accounts.usecase.UpdateAccountUseCase;
+import co.com.pragma.accounts.usecase.accounts.CreateAccountUseCase;
+import co.com.pragma.accounts.usecase.accounts.DeleteAccountUseCase;
+import co.com.pragma.accounts.usecase.accounts.GetAccountUseCase;
+import co.com.pragma.accounts.usecase.accounts.PatchAccountUseCase;
+import co.com.pragma.accounts.usecase.accounts.SearchAccountsUseCase;
+import co.com.pragma.accounts.usecase.accounts.UpdateAccountUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -54,7 +54,7 @@ public class AccountHandler {
     public Mono<ServerResponse> create(ServerRequest request) {
         return request.bodyToMono(AccountRequest.class)
             .map(validator::validate)
-            .map(accountRestMapper::toModel)
+            .map(accountRestMapper::toData)
             .flatMap(createAccountUseCase::execute)
             .map(accountRestMapper::toResponse)
             .flatMap(response -> ServerResponse.status(HttpStatus.CREATED).bodyValue(response));
@@ -65,7 +65,7 @@ public class AccountHandler {
         String id = request.pathVariable("id");
         return request.bodyToMono(AccountRequest.class)
             .map(validator::validate)
-            .map(accountRestMapper::toModel)
+            .map(accountRestMapper::toData)
             .flatMap(model -> updateAccountUseCase.execute(id, model))
             .map(accountRestMapper::toResponse)
             .flatMap(response -> ServerResponse.ok().bodyValue(response));
@@ -76,7 +76,7 @@ public class AccountHandler {
         String id = request.pathVariable("id");
         return request.bodyToMono(AccountPatchRequest.class)
             .map(validator::validate)
-            .map(accountRestMapper::toModel)
+            .map(accountRestMapper::toData)
             .flatMap(patch -> patchAccountUseCase.execute(id, patch))
             .map(accountRestMapper::toResponse)
             .flatMap(response -> ServerResponse.ok().bodyValue(response));

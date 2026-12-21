@@ -16,6 +16,10 @@ dependencies {
     implementation(project(":infrastructure:driven-adapters:kafka-messaging"))
     implementation(project(":infrastructure:entry-points:reactive-web"))
     implementation(project(":infrastructure:entry-points:grpc"))
+    // profile:bian
+    implementation(project(":infrastructure:entry-points:bian-api"))
+    // profile:iso20022
+    implementation(project(":infrastructure:driven-adapters:iso20022"))
     implementation(project(":infrastructure:helpers"))
 
     implementation(libs.boot.starter.webflux)
@@ -45,7 +49,7 @@ tasks.named<Test>("test") {
 
 tasks.register<Test>("architectureTest") {
     useJUnitPlatform()
-    include("**/HexagonalArchitectureTest.class")
+    include("**/HexagonalArchitectureTest.class", "**/DddArchitectureTest.class")
 }
 
 tasks.named("build") {

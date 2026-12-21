@@ -5,8 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import co.com.pragma.accounts.grpc.v1.ReactorAccountServiceGrpc;
-import co.com.pragma.accounts.model.Account;
-import co.com.pragma.accounts.usecase.GetAccountUseCase;
+import co.com.pragma.accounts.model.accounts.account.Account;
+import co.com.pragma.accounts.usecase.accounts.GetAccountUseCase;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.inprocess.InProcessChannelBuilder;
@@ -50,11 +50,11 @@ class AccountGrpcIntegrationTest {
     @Test
     void unaryGetAccountShouldRoundTrip() {
         when(getAccountUseCase.execute("acc-1")).thenReturn(Mono.just(
-            Account.builder().id("acc-1").holderName("Ada").accountType("SAVINGS").status("ACTIVE").build()));
+            Account.restore("acc-1", "Ada", null, "SAVINGS", null, "ACTIVE", null)));
 
         StepVerifier.create(client.getAccount("acc-1"))
             .assertNext(a -> {
-                org.junit.jupiter.api.Assertions.assertEquals("acc-1", a.getId());
+                org.junit.jupiter.api.Assertions.assertEquals("acc-1", a.getId().value());
                 org.junit.jupiter.api.Assertions.assertEquals("Ada", a.getHolderName());
             })
             .verifyComplete();
@@ -63,8 +63,8 @@ class AccountGrpcIntegrationTest {
     @Test
     void serverStreamingListAccountsShouldRoundTrip() {
         when(getAccountUseCase.findAll(anyInt())).thenReturn(Flux.just(
-            Account.builder().id("acc-1").status("ACTIVE").build(),
-            Account.builder().id("acc-2").status("ACTIVE").build()));
+            Account.restore("acc-1", null, null, null, null, "ACTIVE", null),
+            Account.restore("acc-2", null, null, null, null, "ACTIVE", null)));
 
         StepVerifier.create(client.listAccounts(10))
             .expectNextCount(2)

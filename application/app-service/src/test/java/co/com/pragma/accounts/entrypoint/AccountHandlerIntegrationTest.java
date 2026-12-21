@@ -4,10 +4,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import co.com.pragma.accounts.application.MainApplication;
-import co.com.pragma.accounts.model.Account;
-import co.com.pragma.accounts.model.AccountNotFoundException;
-import co.com.pragma.accounts.usecase.CreateAccountUseCase;
-import co.com.pragma.accounts.usecase.GetAccountUseCase;
+import co.com.pragma.accounts.model.accounts.account.Account;
+import co.com.pragma.accounts.model.accounts.account.AccountData;
+import co.com.pragma.accounts.model.accounts.AccountNotFoundException;
+import co.com.pragma.accounts.usecase.accounts.CreateAccountUseCase;
+import co.com.pragma.accounts.usecase.accounts.GetAccountUseCase;
 import java.math.BigDecimal;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,16 +41,21 @@ class AccountHandlerIntegrationTest {
     private CreateAccountUseCase createAccountUseCase;
 
     @MockitoBean
-    private co.com.pragma.accounts.usecase.DeleteAccountUseCase deleteAccountUseCase;
+    private co.com.pragma.accounts.usecase.accounts.DeleteAccountUseCase deleteAccountUseCase;
 
     @MockitoBean
-    private co.com.pragma.accounts.usecase.UpdateAccountUseCase updateAccountUseCase;
+    private co.com.pragma.accounts.usecase.accounts.UpdateAccountUseCase updateAccountUseCase;
 
     @MockitoBean
-    private co.com.pragma.accounts.usecase.PatchAccountUseCase patchAccountUseCase;
+    private co.com.pragma.accounts.usecase.accounts.PatchAccountUseCase patchAccountUseCase;
 
     @MockitoBean
-    private co.com.pragma.accounts.usecase.SearchAccountsUseCase searchAccountsUseCase;
+    private co.com.pragma.accounts.usecase.accounts.SearchAccountsUseCase searchAccountsUseCase;
+
+    private static Account account(
+        String id, String holder, String email, String type, BigDecimal balance, String status) {
+        return Account.restore(id, holder, email, type, balance, status, null);
+    }
 
     private WebTestClient client;
 
@@ -60,9 +66,7 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldReturnAccountByIdWithMaskedEmail() {
-        Account account = Account.builder()
-            .id("acc-1").holderName("Ada Lovelace").email("ada.lovelace@pragma.co")
-            .accountType("SAVINGS").balance(BigDecimal.TEN).status("ACTIVE").build();
+        Account account = account("acc-1", "Ada Lovelace", "ada.lovelace@pragma.co", "SAVINGS", BigDecimal.TEN, "ACTIVE");
         when(getAccountUseCase.execute("acc-1")).thenReturn(Mono.just(account));
 
         client.get().uri("/api/v1/accounts/acc-1")
@@ -121,7 +125,7 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldSetSecurityHeaders() {
-        Account account = Account.builder().id("acc-1").status("ACTIVE").build();
+        Account account = account("acc-1", null, null, null, null, "ACTIVE");
         when(getAccountUseCase.execute("acc-1")).thenReturn(Mono.just(account));
 
         client.get().uri("/api/v1/accounts/acc-1")
@@ -145,10 +149,8 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldCreateAccountReturning201() {
-        Account created = Account.builder()
-            .id("new-1").holderName("Grace Hopper").email("grace@pragma.co")
-            .accountType("CHECKING").balance(BigDecimal.valueOf(100)).status("ACTIVE").build();
-        when(createAccountUseCase.execute(any(Account.class))).thenReturn(Mono.just(created));
+        Account created = account("new-1", "Grace Hopper", "grace@pragma.co", "CHECKING", BigDecimal.valueOf(100), "ACTIVE");
+        when(createAccountUseCase.execute(any(AccountData.class))).thenReturn(Mono.just(created));
 
         client.post().uri("/api/v1/accounts")
             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
@@ -166,7 +168,7 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldListAccountsWithPaginationCap() {
-        Account a = Account.builder().id("acc-1").status("ACTIVE").build();
+        Account a = account("acc-1", null, null, null, null, "ACTIVE");
         when(getAccountUseCase.findAll(org.mockito.ArgumentMatchers.anyInt()))
             .thenReturn(reactor.core.publisher.Flux.just(a));
 
@@ -187,10 +189,8 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldReplaceAccountWithPut() {
-        Account updated = Account.builder()
-            .id("acc-1").holderName("Ada L.").email("ada@pragma.co")
-            .accountType("SAVINGS").balance(BigDecimal.ONE).status("ACTIVE").build();
-        when(updateAccountUseCase.execute(org.mockito.ArgumentMatchers.eq("acc-1"), any(Account.class)))
+        Account updated = account("acc-1", "Ada L.", "ada@pragma.co", "SAVINGS", BigDecimal.ONE, "ACTIVE");
+        when(updateAccountUseCase.execute(org.mockito.ArgumentMatchers.eq("acc-1"), any(AccountData.class)))
             .thenReturn(Mono.just(updated));
 
         client.put().uri("/api/v1/accounts/acc-1")
@@ -207,10 +207,8 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldPartiallyUpdateAccountWithPatch() {
-        Account patched = Account.builder()
-            .id("acc-1").holderName("Ada").email("ada@pragma.co")
-            .accountType("SAVINGS").balance(BigDecimal.TEN).status("FROZEN").build();
-        when(patchAccountUseCase.execute(org.mockito.ArgumentMatchers.eq("acc-1"), any(Account.class)))
+        Account patched = account("acc-1", "Ada", "ada@pragma.co", "SAVINGS", BigDecimal.TEN, "FROZEN");
+        when(patchAccountUseCase.execute(org.mockito.ArgumentMatchers.eq("acc-1"), any(AccountData.class)))
             .thenReturn(Mono.just(patched));
 
         client.patch().uri("/api/v1/accounts/acc-1")
@@ -223,7 +221,7 @@ class AccountHandlerIntegrationTest {
 
     @Test
     void shouldSearchAccountsWithQueryMethod() {
-        Account a = Account.builder().id("acc-1").status("ACTIVE").accountType("SAVINGS").build();
+        Account a = account("acc-1", null, null, "SAVINGS", null, "ACTIVE");
         when(searchAccountsUseCase.execute(any(), org.mockito.ArgumentMatchers.anyInt()))
             .thenReturn(reactor.core.publisher.Flux.just(a));
 

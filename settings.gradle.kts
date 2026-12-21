@@ -15,6 +15,10 @@ include(
     ":infrastructure:driven-adapters:kafka-messaging",
     ":infrastructure:entry-points:reactive-web",
     ":infrastructure:entry-points:grpc",
+    // profile:bian — perfil BIAN v14 (borrable: ver docs/profiles.md)
+    ":infrastructure:entry-points:bian-api",
+    // profile:iso20022 — perfil ISO 20022 camt.053 (borrable: ver docs/profiles.md)
+    ":infrastructure:driven-adapters:iso20022",
     ":infrastructure:helpers",
     ":application:app-service",
 )
