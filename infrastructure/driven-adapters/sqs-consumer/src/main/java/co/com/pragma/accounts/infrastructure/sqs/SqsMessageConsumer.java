@@ -24,6 +24,8 @@ import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
  *  - Un mensaje que falla NO se borra: vuelve a la cola y, tras maxReceiveCount,
  *    la redrive policy de SQS lo envia a la DLQ (MSG-O-002/003).
  *  - El stream de polling se resuscribe con retry+backoff si el receive falla.
+ *  - El messageId se registra SOLO despues de procesar con exito. Dos entregas
+ *    simultaneas pueden procesarse ambas: el efecto de negocio debe ser idempotente.
  */
 @RequiredArgsConstructor
 public class SqsMessageConsumer {
@@ -71,7 +73,9 @@ public class SqsMessageConsumer {
             .maxNumberOfMessages(10)
             .waitTimeSeconds(20)   // long polling
             .build();
-        return Mono.fromFuture(sqsClient.receiveMessage(request))
+        // supplier: cada suscripcion (repeat/retry) pide un batch nuevo a SQS. Con el
+        // future ya creado, el loop repite para siempre el primer resultado.
+        return Mono.fromFuture(() -> sqsClient.receiveMessage(request))
             .flatMapMany(resp -> Flux.fromIterable(resp.messages()));
     }
 
@@ -81,21 +85,33 @@ public class SqsMessageConsumer {
      * jamas se propaga al Flux principal.
      */
     Mono<Void> handleMessageIsolated(Message message) {
-        // Idempotencia (MSG-O-001): si el messageId ya se proceso, se salta el
-        // efecto pero igual se borra (ya no hay nada que hacer con el duplicado).
-        return idempotencyStore.markIfFirst("sqs:" + message.messageId(), DEDUPE_TTL)
-            .flatMap(isFirst -> {
-                if (Boolean.FALSE.equals(isFirst)) {
+        // Idempotencia (MSG-O-001): si el messageId ya se proceso con exito, se
+        // salta el efecto pero igual se borra (no hay nada que hacer con el duplicado).
+        String key = "sqs:" + message.messageId();
+        return idempotencyStore.isMarked(key)
+            .flatMap(alreadyProcessed -> {
+                if (Boolean.TRUE.equals(alreadyProcessed)) {
                     log.info("Mensaje {} duplicado (ya procesado); se ignora y se borra", message.messageId());
                     return deleteMessage(message);
                 }
                 return processor.apply(message)
+                    .then(markProcessed(key, message))
                     .then(deleteMessage(message)); // solo se borra si el proceso fue exitoso (MSG-O-003)
             })
             .onErrorResume(error -> {
                 log.error("Error procesando mensaje {}; NO se borra (ira a DLQ por reintentos). El consumidor continua.",
                     message.messageId(), error);
                 return Mono.empty(); // aisla el fallo: el resto de mensajes sigue
+            });
+    }
+
+    /** El efecto ya se aplico: si el registro falla, el mensaje se borra igual. */
+    private Mono<Void> markProcessed(String key, Message message) {
+        return Mono.defer(() -> idempotencyStore.markIfFirst(key, DEDUPE_TTL))
+            .then()
+            .onErrorResume(error -> {
+                log.warn("Mensaje {} procesado pero no registrado para deduplicacion", message.messageId(), error);
+                return Mono.empty();
             });
     }
 

@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,8 @@ import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sqs.model.DeleteMessageRequest;
 import software.amazon.awssdk.services.sqs.model.DeleteMessageResponse;
 import software.amazon.awssdk.services.sqs.model.Message;
+import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
+import software.amazon.awssdk.services.sqs.model.ReceiveMessageResponse;
 
 class SqsMessageConsumerTest {
 
@@ -28,7 +33,17 @@ class SqsMessageConsumerTest {
     /** Store en memoria: markIfFirst devuelve true solo la primera vez por clave. */
     private static co.com.pragma.accounts.ports.accounts.IIdempotencyStore inMemoryStore() {
         java.util.Set<String> seen = java.util.concurrent.ConcurrentHashMap.newKeySet();
-        return (key, ttl) -> Mono.just(seen.add(key));
+        return new co.com.pragma.accounts.ports.accounts.IIdempotencyStore() {
+            @Override
+            public Mono<Boolean> markIfFirst(String key, java.time.Duration ttl) {
+                return Mono.just(seen.add(key));
+            }
+
+            @Override
+            public Mono<Boolean> isMarked(String key) {
+                return Mono.just(seen.contains(key));
+            }
+        };
     }
 
     @Test
@@ -140,5 +155,77 @@ class SqsMessageConsumerTest {
 
         assertEquals(1, processed.get(), "el efecto de negocio se aplica una sola vez");
         assertEquals(2, deleted.size(), "ambos se borran (el duplicado tambien)");
+    }
+
+    @Test
+    void failedMessageMustBeProcessedAgainOnRedeliveryAndNeverDeleted() {
+        SqsAsyncClient sqs = mock(SqsAsyncClient.class);
+        ConcurrentLinkedQueue<String> deleted = new ConcurrentLinkedQueue<>();
+        when(sqs.deleteMessage(any(DeleteMessageRequest.class))).thenAnswer(inv -> {
+            deleted.add(((DeleteMessageRequest) inv.getArgument(0)).receiptHandle());
+            return CompletableFuture.completedFuture(DeleteMessageResponse.builder().build());
+        });
+        AtomicInteger attempts = new AtomicInteger();
+
+        SqsMessageConsumer consumer = new SqsMessageConsumer(sqs, "q", m -> {
+            attempts.incrementAndGet();
+            return Mono.error(new RuntimeException("boom"));
+        }, inMemoryStore());
+
+        // SQS reentrega el mismo messageId mientras no se borre.
+        StepVerifier.create(consumer.handleMessageIsolated(msg("1", "poison"))).verifyComplete();
+        StepVerifier.create(consumer.handleMessageIsolated(msg("1", "poison"))).verifyComplete();
+
+        assertEquals(2, attempts.get(), "la reentrega se vuelve a procesar");
+        assertTrue(deleted.isEmpty(), "no se borra: la redrive policy lo debe llevar a la DLQ");
+    }
+
+    @Test
+    void pollLoopMustRequestANewBatchOnEveryReceive() throws InterruptedException {
+        // stubOnly: un loop que repite el mismo resultado no debe acumular invocaciones en el mock.
+        SqsAsyncClient sqs = mock(SqsAsyncClient.class, withSettings().stubOnly());
+        CompletableFuture<ReceiveMessageResponse> firstReceive = new CompletableFuture<>();
+        when(sqs.receiveMessage(any(ReceiveMessageRequest.class)))
+            .thenReturn(firstReceive)
+            .thenReturn(CompletableFuture.completedFuture(
+                ReceiveMessageResponse.builder().messages(msg("2", "ok")).build()))
+            .thenReturn(new CompletableFuture<>()); // long poll pendiente
+        when(sqs.deleteMessage(any(DeleteMessageRequest.class)))
+            .thenReturn(CompletableFuture.completedFuture(DeleteMessageResponse.builder().build()));
+        CountDownLatch secondMessage = new CountDownLatch(1);
+
+        SqsMessageConsumer consumer = new SqsMessageConsumer(sqs, "q", m -> Mono.fromRunnable(() -> {
+            if ("2".equals(m.messageId())) {
+                secondMessage.countDown();
+            }
+        }), inMemoryStore());
+
+        consumer.start();
+        try {
+            firstReceive.completeAsync(
+                () -> ReceiveMessageResponse.builder().messages(msg("1", "ok")).build());
+
+            assertTrue(secondMessage.await(2, TimeUnit.SECONDS), "el segundo batch nunca se recibio");
+        } finally {
+            consumer.stop();
+        }
+    }
+
+    @Test
+    void processedMessageMustBeDeletedEvenIfItCannotBeRecorded() {
+        SqsAsyncClient sqs = mock(SqsAsyncClient.class);
+        ConcurrentLinkedQueue<String> deleted = new ConcurrentLinkedQueue<>();
+        when(sqs.deleteMessage(any(DeleteMessageRequest.class))).thenAnswer(inv -> {
+            deleted.add(((DeleteMessageRequest) inv.getArgument(0)).receiptHandle());
+            return CompletableFuture.completedFuture(DeleteMessageResponse.builder().build());
+        });
+        var store = mock(co.com.pragma.accounts.ports.accounts.IIdempotencyStore.class);
+        when(store.isMarked("sqs:1")).thenReturn(Mono.just(false));
+        when(store.markIfFirst(any(), any())).thenReturn(Mono.error(new IllegalStateException("redis caido")));
+
+        SqsMessageConsumer consumer = new SqsMessageConsumer(sqs, "q", m -> Mono.empty(), store);
+
+        StepVerifier.create(consumer.handleMessageIsolated(msg("1", "ok"))).verifyComplete();
+        assertEquals(List.of("rh-1"), List.copyOf(deleted));
     }
 }

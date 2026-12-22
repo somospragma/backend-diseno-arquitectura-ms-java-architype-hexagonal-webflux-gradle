@@ -12,4 +12,10 @@ import reactor.core.publisher.Mono;
 public interface IIdempotencyStore {
 
     Mono<Boolean> markIfFirst(String key, Duration ttl);
+
+    /**
+     * Consulta si la clave ya esta registrada, SIN registrarla. Permite registrar
+     * despues del efecto: marcar antes hace que un fallo se vea como duplicado.
+     */
+    Mono<Boolean> isMarked(String key);
 }

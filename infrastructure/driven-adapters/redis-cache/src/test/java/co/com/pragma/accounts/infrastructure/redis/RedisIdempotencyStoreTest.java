@@ -28,4 +28,14 @@ class RedisIdempotencyStoreTest {
             .expectNext(true)
             .verifyComplete();
     }
+
+    @Test
+    void isMarkedOnlyReadsTheKey() {
+        ReactiveStringRedisTemplate template = mock(ReactiveStringRedisTemplate.class);
+        when(template.hasKey("k")).thenReturn(Mono.just(true));
+
+        StepVerifier.create(new RedisIdempotencyStore(template).isMarked("k"))
+            .expectNext(true)
+            .verifyComplete();
+    }
 }

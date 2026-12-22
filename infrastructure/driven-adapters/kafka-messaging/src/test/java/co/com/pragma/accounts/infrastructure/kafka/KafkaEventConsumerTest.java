@@ -22,7 +22,17 @@ class KafkaEventConsumerTest {
 
     private static IIdempotencyStore inMemoryStore() {
         java.util.Set<String> seen = java.util.concurrent.ConcurrentHashMap.newKeySet();
-        return (key, ttl) -> Mono.just(seen.add(key));
+        return new IIdempotencyStore() {
+            @Override
+            public Mono<Boolean> markIfFirst(String key, java.time.Duration ttl) {
+                return Mono.just(seen.add(key));
+            }
+
+            @Override
+            public Mono<Boolean> isMarked(String key) {
+                return Mono.just(seen.contains(key));
+            }
+        };
     }
 
     @SuppressWarnings("unchecked")
