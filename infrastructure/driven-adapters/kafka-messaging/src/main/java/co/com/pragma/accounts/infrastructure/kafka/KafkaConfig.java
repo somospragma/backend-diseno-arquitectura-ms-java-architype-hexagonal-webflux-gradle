@@ -66,8 +66,9 @@ public class KafkaConfig {
     public KafkaEventConsumer kafkaEventConsumer(
             KafkaReceiver<String, String> receiver,
             Function<ReceiverRecord<String, String>, Mono<Void>> processor,
-            IIdempotencyStore idempotencyStore) {
-        return new KafkaEventConsumer(receiver, processor, idempotencyStore);
+            IIdempotencyStore idempotencyStore,
+            KafkaSender<String, String> sender) {
+        return new KafkaEventConsumer(receiver, processor, idempotencyStore, sender);
     }
 
     @Bean
