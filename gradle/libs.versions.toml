@@ -77,9 +77,9 @@ awssdk-dynamodb-enhanced = { module = "software.amazon.awssdk:dynamodb-enhanced"
 awssdk-sqs = { module = "software.amazon.awssdk:sqs" }
 awssdk-sns = { module = "software.amazon.awssdk:sns" }
 
-# Kafka reactivo
-reactor-kafka = { module = "io.projectreactor.kafka:reactor-kafka", version = "1.3.25" }
+# Kafka
 spring-kafka = { module = "org.springframework.kafka:spring-kafka" }
+spring-kafka-test = { module = "org.springframework.kafka:spring-kafka-test" }
 
 # gRPC (server/client reactivo con Reactor gRPC)
 grpc-bom = { module = "io.grpc:grpc-bom", version = "1.86.0" }
