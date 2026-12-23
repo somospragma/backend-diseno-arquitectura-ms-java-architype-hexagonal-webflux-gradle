@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":domain:usecases"))
     implementation(project(":infrastructure:helpers"))
     implementation(libs.boot.starter.webflux)
+    implementation(libs.springdoc.webflux.api)
     implementation(libs.boot.starter.validation)
     implementation(libs.jakarta.validation.api)
     implementation(libs.mapstruct)

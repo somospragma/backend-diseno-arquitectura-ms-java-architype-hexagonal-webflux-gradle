@@ -1,8 +1,13 @@
 package co.com.pragma.accounts.entrypoint;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import tools.jackson.databind.json.JsonMapper;
 import co.com.pragma.accounts.application.MainApplication;
 import co.com.pragma.accounts.model.accounts.account.Account;
 import co.com.pragma.accounts.model.accounts.account.AccountData;
@@ -232,5 +237,31 @@ class AccountHandlerIntegrationTest {
             .exchange()
             .expectStatus().isOk()
             .expectBody().jsonPath("$[0].id").isEqualTo("acc-1");
+    }
+
+    @Test
+    void shouldDocumentEveryRestRouteInOpenApi() {
+        // bian.enabled=false: el documento solo lleva REST. QUERY no existe en OpenAPI.
+        assertThat(documentedOperations()).containsExactlyInAnyOrder(
+            "GET /api/v1/accounts",
+            "POST /api/v1/accounts",
+            "GET /api/v1/accounts/{id}",
+            "PUT /api/v1/accounts/{id}",
+            "PATCH /api/v1/accounts/{id}",
+            "DELETE /api/v1/accounts/{id}");
+    }
+
+    private Set<String> documentedOperations() {
+        String document = client.get().uri("/v3/api-docs")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+        Set<String> operations = new TreeSet<>();
+        JsonMapper.builder().build().readTree(document).get("paths").properties().forEach(
+            path -> path.getValue().propertyNames().forEach(
+                method -> operations.add(method.toUpperCase(Locale.ROOT) + " " + path.getKey())));
+        return operations;
     }
 }
