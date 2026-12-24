@@ -98,7 +98,9 @@ def rename_text(text):
     tokens = dict(TOKEN_MAP)
     tokens.update({old + "Test": new + "Test" for old, new in TOKEN_MAP.items()})
     for old, new in sorted(tokens.items(), key=lambda kv: -len(kv[0])):
-        text = re.sub(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", new, text)
+        # Los nombres entre comillas no se renombran: son nombres oficiales del contrato BIAN
+        # (@JsonProperty("AccountStatus")) o textos de mensajes.
+        text = re.sub(r'(?<![A-Za-z0-9_"])' + re.escape(old) + r'(?![A-Za-z0-9_"])', new, text)
     return text
 
 
