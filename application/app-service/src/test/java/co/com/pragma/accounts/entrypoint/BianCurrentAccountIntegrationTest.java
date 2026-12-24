@@ -1,8 +1,14 @@
 package co.com.pragma.accounts.entrypoint;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import tools.jackson.databind.json.JsonMapper;
+import co.com.pragma.accounts.infrastructure.entrypoint.bian.BianCurrentAccountRoutes;
 import co.com.pragma.accounts.application.MainApplication;
 import co.com.pragma.accounts.model.accounts.AccountNotFoundException;
 import co.com.pragma.accounts.model.accounts.account.Account;
@@ -123,5 +129,27 @@ class BianCurrentAccountIntegrationTest {
             .exchange()
             .expectStatus().isBadRequest()
             .expectBody().jsonPath("$.code").isEqualTo("ACC-400-001");
+    }
+
+    @Test
+    void shouldDocumentEveryBianRouteInOpenApi() {
+        assertThat(documentedOperations().stream().filter(operation -> operation.contains(" /bian/")))
+            .containsExactlyInAnyOrderElementsOf(BianCurrentAccountRoutes.ALL.stream()
+                .map(route -> route.method() + " " + BianCurrentAccountRoutes.MOUNT_PREFIX + route.path())
+                .toList());
+    }
+
+    private Set<String> documentedOperations() {
+        String document = client.get().uri("/v3/api-docs")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+        Set<String> operations = new TreeSet<>();
+        JsonMapper.builder().build().readTree(document).get("paths").properties().forEach(
+            path -> path.getValue().propertyNames().forEach(
+                method -> operations.add(method.toUpperCase(Locale.ROOT) + " " + path.getKey())));
+        return operations;
     }
 }

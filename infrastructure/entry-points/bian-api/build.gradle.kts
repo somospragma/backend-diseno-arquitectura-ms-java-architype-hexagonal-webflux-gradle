@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":domain:ports"))
     implementation(project(":domain:usecases"))
     implementation(libs.boot.starter.webflux)
+    implementation(libs.springdoc.webflux.api)
     implementation("org.springframework.boot:spring-boot-autoconfigure")
 
     testImplementation(platform(libs.junit.bom))

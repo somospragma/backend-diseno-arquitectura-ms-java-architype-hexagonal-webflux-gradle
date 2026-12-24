@@ -50,6 +50,7 @@ jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" 
 
 # Documentation
 springdoc-webflux = { module = "org.springdoc:springdoc-openapi-starter-webflux-ui", version.ref = "springdoc" }
+springdoc-webflux-api = { module = "org.springdoc:springdoc-openapi-starter-webflux-api", version.ref = "springdoc" }
 
 # Observabilidad
 logstash-encoder = { module = "net.logstash.logback:logstash-logback-encoder", version = "9.0" }
