@@ -92,13 +92,31 @@ def walk_files(root, suffixes):
                 yield os.path.join(base, name)
 
 
+
+# Literales de cadena (bloques de texto y "..."): su contenido no se renombra. Ahi viven los
+# nombres oficiales del contrato BIAN (@JsonProperty("AccountStatus"), jsonPath("$.AccountStatus"))
+# y los textos de los mensajes.
+STRING_LITERAL_RE = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"')
+
+
+def outside_strings(text, fn):
+    """Aplica fn solo a los tramos fuera de literales de cadena."""
+    out, last = [], 0
+    for m in STRING_LITERAL_RE.finditer(text):
+        out.append(fn(text[last:m.start()]))
+        out.append(m.group(0))
+        last = m.end()
+    out.append(fn(text[last:]))
+    return "".join(out)
+
 def rename_text(text):
     for old, new in PACKAGE_MAP:
         text = text.replace(old, new)
     tokens = dict(TOKEN_MAP)
     tokens.update({old + "Test": new + "Test" for old, new in TOKEN_MAP.items()})
     for old, new in sorted(tokens.items(), key=lambda kv: -len(kv[0])):
-        text = re.sub(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", new, text)
+        pattern = r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])"
+        text = outside_strings(text, lambda part, pattern=pattern, new=new: re.sub(pattern, new, part))
     return text
 
 
